@@ -1,0 +1,16 @@
+{
+  "domain": "buderus_wps",
+  "name": "Buderus WPS11K-warmtepomp",
+  "codeowners": [
+    "@GreyTemmie"
+  ],
+  "config_flow": true,
+  "documentation": "https://github.com/GreyTemmie/ha-buderus-wps11k",
+  "issue_tracker": "https://github.com/GreyTemmie/ha-buderus-wps11k/issues",
+  "requirements": [
+    "pyserial>=3.5"
+  ],
+  "version": "1.2.0",
+  "iot_class": "local_polling",
+  "integration_type": "device"
+}

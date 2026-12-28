@@ -1,0 +1,75 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Buderus WPS-warmtepomp",
+        "description": "Kies de seriële poort van de USBtin-adapter.",
+        "data": {
+          "serial_device": "Seriële USB-poort"
+        }
+      }
+    },
+    "error": {
+      "device_not_found": "USB-apparaat niet gevonden. Controleer het apparaatpad.",
+      "device_permission": "Geen toegang tot het USB-apparaat. Controleer de toegangsrechten.",
+      "cannot_connect": "Verbinding met de warmtepomp mislukt. Controleer de aansluiting en probeer het opnieuw."
+    },
+    "abort": {
+      "already_configured": "Dit apparaat is al ingesteld."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Instellingen voor Buderus WPS",
+        "description": "Kies hoe vaak de warmtepomp wordt uitgelezen en welke extra parameters je wilt volgen.",
+        "data": {
+          "scan_interval": "Uitleesinterval in seconden",
+          "parameter_allowlist": "Extra parameters (namen of indexnummers, gescheiden door komma’s)"
+        }
+      }
+    }
+  },
+  "services": {
+    "read_parameter": {
+      "name": "Parameter uitlezen",
+      "description": "Lees één parameter uit op naam of indexnummer.",
+      "fields": {
+        "name_or_idx": {
+          "name": "Naam of indexnummer",
+          "description": "Vul een parameternaam zoals GT3_TEMP of een indexnummer in."
+        },
+        "entry_id": {
+          "name": "Configuratie-ID",
+          "description": "Kies de configuratie als er meerdere warmtepompen zijn ingesteld."
+        },
+        "expected_dlc": {
+          "name": "Verwachte gegevenslengte",
+          "description": "Minimaal aantal bytes dat het antwoord moet bevatten."
+        },
+        "timeout": {
+          "name": "Wachttijd",
+          "description": "Maximale wachttijd per verzoek in seconden."
+        }
+      }
+    },
+    "list_parameters": {
+      "name": "Parameterlijst opvragen",
+      "description": "Toon de beschikbare parameters met hun namen en indexnummers.",
+      "fields": {
+        "entry_id": {
+          "name": "Configuratie-ID",
+          "description": "Kies de configuratie als er meerdere warmtepompen zijn ingesteld."
+        },
+        "name_contains": {
+          "name": "Naam bevat",
+          "description": "Toon alleen parameters waarvan de naam deze tekst bevat."
+        },
+        "limit": {
+          "name": "Maximumaantal resultaten",
+          "description": "Geef aan hoeveel parameters de lijst maximaal mag bevatten."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+*.zip
+*.tar.gz
+*.slcan
+*.log
+.venv/
+.env
+*.local.sh
+.DS_Store
+.vscode/
+.idea/
