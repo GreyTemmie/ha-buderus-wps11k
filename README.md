@@ -1,5 +1,7 @@
 # Buderus WPS11K for Home Assistant
 
+All credits go to @reinlemmens, as my heatpump is 16 years old I wanted to make it smart(er) and adjusted the original one. 
+
 [![Tests](https://github.com/GreyTemmie/ha-buderus-wps11k/actions/workflows/test.yml/badge.svg)](https://github.com/GreyTemmie/ha-buderus-wps11k/actions/workflows/test.yml)
 [![HACS custom repository](https://img.shields.io/badge/HACS-custom-41BDF5)](https://www.hacs.xyz/docs/faq/custom_repositories/)
 [![License](https://img.shields.io/badge/license-MIT-26765B)](LICENSE)
