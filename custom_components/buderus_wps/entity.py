@@ -40,10 +40,10 @@ class BuderusEntity(CoordinatorEntity[BuderusCoordinator]):
         # Set device_info as attribute for proper device registration
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, unique_prefix)},
-            name="Warmtepomp",
+            name="Heat Pump",
             manufacturer=MANUFACTURER,
             model=MODEL,
-            sw_version="WPS11K Regeling 1.2",
+            sw_version="WPS11K Control 1.2.1",
         )
 
     @property

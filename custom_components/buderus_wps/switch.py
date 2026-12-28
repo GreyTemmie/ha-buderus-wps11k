@@ -57,7 +57,7 @@ class BuderusUSBConnectionSwitch(BuderusEntity, SwitchEntity):
     integration disconnects from the USB port. When toggled ON, it reconnects.
     """
 
-    _attr_name = "USB-verbinding"
+    _attr_name = "USB connection"
     _attr_icon = ICON_USB
 
     def __init__(
@@ -111,5 +111,5 @@ class BuderusUSBConnectionSwitch(BuderusEntity, SwitchEntity):
             DevicePermissionError,
             DeviceInitializationError,
         ) as err:
-            _LOGGER.warning("Verbinding mislukt. Mogelijk is de poort bezet: %s", err)
-            raise HomeAssistantError(f"USB-poort in gebruik: {err}") from err
+            _LOGGER.warning("Connection failed. The port may be busy: %s", err)
+            raise HomeAssistantError(f"USB port in use: {err}") from err

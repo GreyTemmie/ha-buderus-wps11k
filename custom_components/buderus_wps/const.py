@@ -52,20 +52,20 @@ SENSOR_SETPOINT_C4: Final = "setpoint_c4"
 
 # Sensor display names (entity-only, device name prepended by HA when has_entity_name=True)
 SENSOR_NAMES: Final = {
-    SENSOR_OUTDOOR: "GT2 Buitentemperatuur",
-    SENSOR_SUPPLY: "GT8 Aanvoertemperatuur warmtepomp",
-    SENSOR_RETURN: "GT9 Retourtemperatuur warmtepomp",
-    SENSOR_DHW: "GT3 Warmwatertemperatuur",
-    SENSOR_BRINE_IN: "GT10 Brontemperatuur ingang",  # Collector circuit IN
-    SENSOR_BRINE_OUT: "GT11 Brontemperatuur uitgang",  # Collector circuit OUT
-    SENSOR_ROOM_C1: "Kamertemperatuur C1",
-    SENSOR_ROOM_C2: "Kamertemperatuur C2",
-    SENSOR_ROOM_C3: "Kamertemperatuur C3",
-    SENSOR_ROOM_C4: "Kamertemperatuur C4",
-    SENSOR_SETPOINT_C1: "Gewenste kamertemperatuur C1",
-    SENSOR_SETPOINT_C2: "Gewenste kamertemperatuur C2",
-    SENSOR_SETPOINT_C3: "Gewenste kamertemperatuur C3",
-    SENSOR_SETPOINT_C4: "Gewenste kamertemperatuur C4",
+    SENSOR_OUTDOOR: "GT2 Outdoor temperature",
+    SENSOR_SUPPLY: "GT8 Heat pump supply temperature",
+    SENSOR_RETURN: "GT9 Heat pump return temperature",
+    SENSOR_DHW: "GT3 Hot water temperature",
+    SENSOR_BRINE_IN: "GT10 Brine inlet temperature",  # Collector circuit IN
+    SENSOR_BRINE_OUT: "GT11 Brine outlet temperature",  # Collector circuit OUT
+    SENSOR_ROOM_C1: "Room temperature C1",
+    SENSOR_ROOM_C2: "Room temperature C2",
+    SENSOR_ROOM_C3: "Room temperature C3",
+    SENSOR_ROOM_C4: "Room temperature C4",
+    SENSOR_SETPOINT_C1: "Room setpoint C1",
+    SENSOR_SETPOINT_C2: "Room setpoint C2",
+    SENSOR_SETPOINT_C3: "Room setpoint C3",
+    SENSOR_SETPOINT_C4: "Room setpoint C4",
 }
 
 # Device info

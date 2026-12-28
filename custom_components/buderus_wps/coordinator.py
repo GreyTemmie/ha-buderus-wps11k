@@ -158,7 +158,7 @@ class BuderusCoordinator(DataUpdateCoordinator[BuderusData]):
             self._start_watchdog()
             return True
         except Exception as err:
-            _LOGGER.error("Verbinding met warmtepomp mislukt: %s", err)
+            _LOGGER.error("Failed to connect to the heat pump: %s", err)
             return False
 
     async def async_shutdown(self) -> None:
@@ -195,7 +195,7 @@ class BuderusCoordinator(DataUpdateCoordinator[BuderusData]):
             await self.hass.async_add_executor_job(self._sync_disconnect)
             self._connected = False
 
-        _LOGGER.info("USB-poort handmatig vrijgegeven")
+        _LOGGER.info("USB port released manually")
 
     async def async_manual_connect(self) -> None:
         """Manually reconnect USB after CLI tool usage.
@@ -215,7 +215,7 @@ class BuderusCoordinator(DataUpdateCoordinator[BuderusData]):
         self._connected = True
         self._start_watchdog()
 
-        _LOGGER.info("USB-poort handmatig verbonden")
+        _LOGGER.info("USB port connected manually")
 
         # Trigger data refresh to update entities immediately
         await self.async_request_refresh()
@@ -310,7 +310,7 @@ class BuderusCoordinator(DataUpdateCoordinator[BuderusData]):
                 return  # Exit loop immediately
 
             _LOGGER.info(
-                "Nieuwe verbindingspoging over %d seconden",
+                "Reconnecting in %d seconds",
                 self._backoff_delay,
             )
             await asyncio.sleep(self._backoff_delay)
@@ -319,11 +319,11 @@ class BuderusCoordinator(DataUpdateCoordinator[BuderusData]):
                 await self.hass.async_add_executor_job(self._sync_connect)
                 self._connected = True
                 self._backoff_delay = BACKOFF_INITIAL  # Reset on success
-                _LOGGER.info("Verbinding met de warmtepomp hersteld")
+                _LOGGER.info("Heat pump connection restored")
                 # Trigger a data refresh
                 await self.async_request_refresh()
             except Exception as err:
-                _LOGGER.warning("Opnieuw verbinden mislukt: %s", err)
+                _LOGGER.warning("Reconnection failed: %s", err)
                 # Double the delay, but cap at max
                 self._backoff_delay = min(self._backoff_delay * 2, BACKOFF_MAX)
 
@@ -365,14 +365,14 @@ class BuderusCoordinator(DataUpdateCoordinator[BuderusData]):
                 age = time.time() - last_alive
                 if age > WATCHDOG_STALL_MULTIPLIER * interval:
                     _LOGGER.warning(
-                        "Al %.0f s geen gegevens ontvangen "
-                        "(grens %.0f s). Verbinding wordt hersteld",
+                        "No readings for %.0f s "
+                        "(limit %.0f s). Reconnecting",
                         age,
                         WATCHDOG_STALL_MULTIPLIER * interval,
                     )
                     await self._async_force_reconnect()
             except Exception:
-                _LOGGER.exception("Verbindingscontrole mislukt. Volgende controle volgt automatisch")
+                _LOGGER.exception("Connection check failed. The next check is automatic")
 
     async def _async_force_reconnect(self) -> None:
         """Tear down a possibly-wedged connection and rebuild it.
@@ -395,7 +395,7 @@ class BuderusCoordinator(DataUpdateCoordinator[BuderusData]):
             )
         except Exception as err:
             _LOGGER.warning(
-                "Verbinding verbreken mislukt. Opnieuw verbinden: %s", err
+                "Disconnect failed. Reconnecting: %s", err
             )
         await self._handle_connection_failure()
 
@@ -403,7 +403,7 @@ class BuderusCoordinator(DataUpdateCoordinator[BuderusData]):
         from .wps11k import connect
         self._sync_disconnect()
         self._registry, self._adapter, self._client = connect(self.port)
-        _LOGGER.info("WPS11K-regeling met 1341 gecontroleerde indexen, USB %s", self.port)
+        _LOGGER.info("WPS11K controller with 1341 verified indices, USB %s", self.port)
 
     def _sync_disconnect(self) -> None:
         """Synchronous disconnect (runs in executor)."""
@@ -411,7 +411,7 @@ class BuderusCoordinator(DataUpdateCoordinator[BuderusData]):
             try:
                 self._adapter.disconnect()
             except Exception as err:
-                _LOGGER.warning("Fout bij het verbreken van de verbinding: %s", err)
+                _LOGGER.warning("Error disconnecting: %s", err)
             self._adapter = None
             self._client = None
             self._monitor = None
@@ -443,7 +443,7 @@ class BuderusCoordinator(DataUpdateCoordinator[BuderusData]):
         """Read any parameter via RTR using the active client."""
         async with self._lock:
             if not self._connected or self._client is None:
-                raise HomeAssistantError("Geen verbinding met de warmtepomp")
+                raise HomeAssistantError("Heat pump disconnected")
             return await self.hass.async_add_executor_job(
                 self._sync_read_parameter, name_or_idx, expected_dlc, timeout
             )
@@ -456,7 +456,7 @@ class BuderusCoordinator(DataUpdateCoordinator[BuderusData]):
     ) -> dict[str, Any]:
         """Synchronous parameter read helper."""
         if self._client is None:
-            raise HomeAssistantError("De verbinding met de warmtepomp is niet beschikbaar")
+            raise HomeAssistantError("Heat pump connection unavailable")
         coerced = self._coerce_parameter_key(name_or_idx)
         if expected_dlc is not None:
             result = self._client.read_parameter_with_validation(
@@ -481,7 +481,7 @@ class BuderusCoordinator(DataUpdateCoordinator[BuderusData]):
         self, name_contains: str | None, limit: int | None
     ) -> list[dict[str, Any]]:
         if self._registry is None:
-            raise HomeAssistantError("De parameterlijst is niet beschikbaar")
+            raise HomeAssistantError("Parameter list unavailable")
 
         needle = name_contains.upper() if name_contains else None
         results: list[dict[str, Any]] = []
@@ -523,7 +523,7 @@ class BuderusCoordinator(DataUpdateCoordinator[BuderusData]):
             self._consecutive_failures += 1
             self._consecutive_update_timeouts += 1
             _LOGGER.error(
-                "Uitlezen duurt langer dan %.0f s (poging %d van %d)",
+                "Read exceeded %.0f s (attempt %d of %d)",
                 UPDATE_CYCLE_TIMEOUT,
                 self._consecutive_update_timeouts,
                 UPDATE_TIMEOUTS_BEFORE_RESET,
@@ -533,7 +533,7 @@ class BuderusCoordinator(DataUpdateCoordinator[BuderusData]):
             if self._last_known_good_data is not None:
                 return self._last_known_good_data
             raise UpdateFailed(
-                f"Uitlezen afgebroken na {UPDATE_CYCLE_TIMEOUT:.0f}s"
+                f"Read timed out after {UPDATE_CYCLE_TIMEOUT:.0f}s"
             ) from err
 
     async def _async_update_data_inner(self) -> BuderusData:
@@ -547,7 +547,7 @@ class BuderusCoordinator(DataUpdateCoordinator[BuderusData]):
                 # Always return cached data if available (no threshold check)
                 if self._last_known_good_data is not None:
                     _LOGGER.warning(
-                        "Geen verbinding. Laatste gegevens (%.1f s oud, %d fouten)",
+                        "Disconnected. Cached readings (%.1f s old, %d failures)",
                         (
                             time.time() - self._last_successful_update
                             if self._last_successful_update
@@ -559,7 +559,7 @@ class BuderusCoordinator(DataUpdateCoordinator[BuderusData]):
 
                 # No cache exists yet, trigger reconnection and fail
                 await self._handle_connection_failure()
-                raise UpdateFailed("Geen verbinding met de warmtepomp (geen opgeslagen gegevens)")
+                raise UpdateFailed("Heat pump disconnected (no cached readings)")
 
             try:
                 # Attempt to fetch fresh data
@@ -583,7 +583,7 @@ class BuderusCoordinator(DataUpdateCoordinator[BuderusData]):
                 if error_type == "persistent":
                     # Persistent connection loss - mark disconnected and reconnect
                     _LOGGER.error(
-                        "Aanhoudende verbindingsfout (poging %d): %s",
+                        "Persistent connection failure (attempt %d): %s",
                         self._consecutive_failures,
                         err,
                     )
@@ -593,7 +593,7 @@ class BuderusCoordinator(DataUpdateCoordinator[BuderusData]):
                     # Always return stale data if available (no threshold)
                     if self._last_known_good_data is not None:
                         _LOGGER.warning(
-                            "Laatste gegevens tijdens verbindingsherstel (%.1f s oud)",
+                            "Using cached readings during reconnection (%.1f s old)",
                             (
                                 time.time() - self._last_successful_update
                                 if self._last_successful_update
@@ -601,7 +601,7 @@ class BuderusCoordinator(DataUpdateCoordinator[BuderusData]):
                             ),
                         )
                         return self._last_known_good_data
-                    raise UpdateFailed(f"Aanhoudende fout: {err}") from err
+                    raise UpdateFailed(f"Persistent error: {err}") from err
 
                 elif error_type == "transient":
                     # Transient error - always return stale data if available
@@ -624,18 +624,18 @@ class BuderusCoordinator(DataUpdateCoordinator[BuderusData]):
 
                     # No stale data available - this is a genuine failure
                     raise UpdateFailed(
-                        f"Tijdelijke fout zonder opgeslagen gegevens: {err}"
+                        f"Transient error without cached readings: {err}"
                     ) from err
 
                 else:  # "partial"
                     # Partial failure - already handled in _sync_fetch_data
                     # Always return cached data if available
                     _LOGGER.warning(
-                        "Onverwachte gedeeltelijke fout: %s", err
+                        "Unexpected partial failure: %s", err
                     )
                     if self._last_known_good_data is not None:
                         return self._last_known_good_data
-                    raise UpdateFailed(f"Fout bij het uitlezen: {err}") from err
+                    raise UpdateFailed(f"Error reading data: {err}") from err
 
     def _sync_fetch_data(self) -> BuderusData:
         from .wps11k import sample

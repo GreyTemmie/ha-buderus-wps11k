@@ -1,5 +1,11 @@
-# Attribution and scope
+# Credits and provenance
 
-Derived from [reinlemmens/buderus-wps-ha](https://github.com/reinlemmens/buderus-wps-ha), local base 1.6.0-beta.3. Upstream identifies its software as MIT in its README and Python project metadata. The license text here uses standard MIT terms with project-level attribution. The original standalone LICENSE could not be verified.
+**Original project** — [reinlemmens/buderus-wps-ha](https://github.com/reinlemmens/buderus-wps-ha) by [Rein Lemmens](https://github.com/reinlemmens) and contributors.
 
-The WPS11K adaptation includes a controller table captured from a single installation, Dutch labels, scoped C1 control and an optional Synology script. The profile contains parameter definitions, not live readings. The software license does not grant rights to third-party trademarks, artwork or device data. Buderus, Home Assistant and Synology are names of their respective owners.
+The original Home Assistant integration and its bundled Python library provide the foundation for this work, including USBtin communication, CAN handling, parameter access and integration structure. The local WPS11K adaptation started from version 1.6.0-beta.3.
+
+**WPS11K edition** — [GreyTemmie/ha-buderus-wps11k](https://github.com/GreyTemmie/ha-buderus-wps11k) maintains the controller-specific table, C1 setpoint checks, additional diagnostic sensors, English interface and offline tests.
+
+The upstream [README](https://github.com/reinlemmens/buderus-wps-ha#license) and [Python metadata](https://github.com/reinlemmens/buderus-wps-ha/blob/main/pyproject.toml) identify the software as MIT. See [LICENSE](LICENSE). Retain the original attribution when distributing copies.
+
+The profile contains controller parameter definitions from one installation. The software license does not grant rights to third-party trademarks, artwork or device data. This is an independent community project.

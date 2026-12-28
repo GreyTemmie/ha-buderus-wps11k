@@ -6,7 +6,7 @@ __pycache__/
 *.log
 .venv/
 .env
-*.local.sh
+
 .DS_Store
 .vscode/
 .idea/

@@ -1,4 +1,4 @@
-"""Buderus WPS11K met begrensde kamertemperatuurinstelling."""
+"""Buderus WPS11K with bounded room setpoint control."""
 
 from __future__ import annotations
 
@@ -12,7 +12,6 @@ from homeassistant.const import CONF_SCAN_INTERVAL, Platform
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import discovery
-from homeassistant.helpers import entity_registry as er
 
 try:
     from homeassistant.core import SupportsResponse
@@ -46,31 +45,6 @@ PLATFORMS = [
     Platform.SWITCH,
     Platform.NUMBER,
 ]
-
-def _vertaal_oude_namen(hass, entry):
-    """Geef alleen bekende oude, naamloze registerregels een Nederlandse naam."""
-    namen = {
-        "heating_active":"Verwarming actief", "energy_block":"Energieblokkering",
-        "compressor_block":"Compressorblokkering", "heating_curve_offset":"Stooklijncorrectie",
-        "dhw_extra_duration":"Duur extra warm water", "dhw_setpoint":"Doeltemperatuur warm water",
-        "dhw_program_mode":"Bedrijfsstand warm water", "dhw_timeprogram":"Tijdprogramma warm water",
-        "heating_season_mode":"Verwarmingsstand", "dhw_gt8_stop_max_temp":"Bovengrens warm water",
-        "dhw_user_start_temp":"Actieve starttemperatuur warm water",
-        "xdhw_stop_temp":"Stoptemperatuur extra warm water", "dhw_stop_temp":"Stoptemperatuur warm water",
-        "dhw_gt8_stop_temp":"Stoptemperatuur GT8",
-    }
-    for i in range(2, 5):
-        namen[f"temp_room_c{i}"] = f"Kamertemperatuur C{i}"
-        namen[f"temp_setpoint_c{i}"] = f"Gewenste kamertemperatuur C{i}"
-    for stand in ("start", "stop"):
-        for key, label in (("economy","eco"), ("comfort","comfort")):
-            namen[f"dhw_{stand}_temp_{key}"] = f"{stand.capitalize()}temperatuur warm water {label}"
-    register = er.async_get(hass)
-    for row in er.async_entries_for_config_entry(register, entry.entry_id):
-        key = row.unique_id.removeprefix(entry.entry_id + "_")
-        if row.platform == DOMAIN and not row.name and key in namen:
-            register.async_update_entity(row.entity_id, name=namen[key])
-
 
 CONFIG_SCHEMA = vol.Schema(
     {
@@ -148,13 +122,13 @@ def _resolve_coordinator(
         for coord_id, coordinator in coordinators:
             if coord_id == entry_id:
                 return coord_id, coordinator
-        raise HomeAssistantError(f"Onbekende configuratie-ID: {entry_id}")
+        raise HomeAssistantError(f"Unknown configuration ID: {entry_id}")
     if len(coordinators) == 1:
         return coordinators[0]
     if not coordinators:
-        raise HomeAssistantError("Er is geen Buderus WPS-verbinding beschikbaar")
+        raise HomeAssistantError("No Buderus WPS connection is available")
     raise HomeAssistantError(
-        "Er zijn meerdere Buderus WPS-configuraties. Geef entry_id op."
+        "Multiple heat pumps are configured. Specify entry_id."
     )
 
 
@@ -269,7 +243,7 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
 
     # Connect to heat pump
     if not await coordinator.async_setup():
-        _LOGGER.error("Instellen van Buderus WPS mislukt")
+        _LOGGER.error("Buderus WPS setup failed")
         return False
 
     # Perform initial data fetch
@@ -291,7 +265,7 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
 
     hass.bus.async_listen_once("homeassistant_stop", async_shutdown)
 
-    _LOGGER.info("Buderus WPS ingesteld via YAML")
+    _LOGGER.info("Buderus WPS configured via YAML")
     return True
 
 
@@ -318,7 +292,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     # Connect to heat pump
     if not await coordinator.async_setup():
-        _LOGGER.error("Verbinding met warmtepomp op %s mislukt", port)
+        _LOGGER.error("Failed to connect to the heat pump on %s", port)
         return False
 
     # Perform initial data fetch
@@ -334,21 +308,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         "entry": entry,
     }
 
-    try:
-        _vertaal_oude_namen(hass, entry)
-    except Exception:
-        _LOGGER.exception("Vertalen van oude entiteitsnamen mislukt")
-
     # Set up platforms via config entry
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
-    if entry.title == f"Heat Pump ({port})":
-        hass.config_entries.async_update_entry(entry, title=f"Warmtepomp ({port})")
+    if entry.title == f"Warmtepomp ({port})":
+        hass.config_entries.async_update_entry(entry, title=f"Heat Pump ({port})")
 
     # Register update listener for options
     entry.async_on_unload(entry.add_update_listener(async_reload_entry))
 
-    _LOGGER.info("Buderus WPS ingesteld via Home Assistant")
+    _LOGGER.info("Buderus WPS configured via Home Assistant")
     return True
 
 

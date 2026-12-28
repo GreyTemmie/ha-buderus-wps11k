@@ -62,7 +62,7 @@ async def async_setup_entry(
             for param_key in allowlist
         )
 
-    sensors.extend(Verschil(coordinator, item, entry) for item in VERSCHILLEN)
+    sensors.extend(TemperatureDifference(coordinator, item, entry) for item in DIFFERENCES)
     async_add_entities(sensors)
 
 
@@ -127,16 +127,9 @@ class BuderusTemperatureSensor(BuderusEntity, SensorEntity):
 
 
 class BuderusDHWStopTempActiveSensor(BuderusEntity, SensorEntity):
-    """Active DHW stop temperature (GT8, idx 444), read-only.
+    """Read-only GT8 stop threshold from the WPS11K profile."""
 
-    The register the charge actually terminates on in DHW_PROGRAM_MODE=1
-    ("Always On"). It carries no write bounds in the FHEM reference and is
-    not writable, so it is exposed as a sensor: compare it against the
-    "DHW Stop Temperature Limit" number (idx 440) to see where a charge
-    will stop (issue #13).
-    """
-
-    _attr_name = "Stopdrempel warm water (GT8)"
+    _attr_name = "Hot water stop threshold (GT8)"
     _attr_device_class = SensorDeviceClass.TEMPERATURE
     _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
     _attr_state_class = SensorStateClass.MEASUREMENT
@@ -216,21 +209,21 @@ class BuderusParameterSensor(BuderusEntity, SensorEntity):
         )
         return attrs
 
-VERSCHILLEN = {
-    "correctie_c1": ("Kamercorrectie C1", "room_target", "room_base"),
-    "verschil_bron": ("Temperatuurverschil bron (GT10 − GT11)", "brine_in", "brine_out"),
-    "verschil_pomp": ("Temperatuurverschil warmtepomp (GT8 − GT9)", "supply", "return_temp"),
+DIFFERENCES = {
+    "correctie_c1": ("Room setpoint correction C1", "room_target", "room_base"),
+    "verschil_bron": ("Brine temperature difference (GT10 − GT11)", "brine_in", "brine_out"),
+    "verschil_pomp": ("Heat pump temperature difference (GT8 − GT9)", "supply", "return_temp"),
 }
 
 
-class Verschil(BuderusEntity, SensorEntity):
+class TemperatureDifference(BuderusEntity, SensorEntity):
     _attr_icon = "mdi:thermometer-lines"
     _attr_native_unit_of_measurement = "K"
     _attr_state_class = SensorStateClass.MEASUREMENT
 
     def __init__(self, coordinator, item, entry):
         super().__init__(coordinator, item, entry)
-        self._attr_name, self.a, self.b = VERSCHILLEN[item]
+        self._attr_name, self.a, self.b = DIFFERENCES[item]
 
     @property
     def native_value(self):

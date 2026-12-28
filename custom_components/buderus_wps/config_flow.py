@@ -45,7 +45,7 @@ class BuderusConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             except PermissionError:
                 errors["base"] = "device_permission"
             except Exception:  # pylint: disable=broad-except
-                _LOGGER.exception("Onverwachte fout tijdens de verbindingstest")
+                _LOGGER.exception("Unexpected connection test error")
                 errors["base"] = "cannot_connect"
             else:
                 # Connection successful, create entry
@@ -53,7 +53,7 @@ class BuderusConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 self._abort_if_unique_id_configured()
 
                 return self.async_create_entry(
-                    title=f"Warmtepomp ({user_input[CONF_SERIAL_DEVICE]})",
+                    title=f"Heat Pump ({user_input[CONF_SERIAL_DEVICE]})",
                     data=user_input,
                 )
 
