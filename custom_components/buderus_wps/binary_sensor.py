@@ -86,7 +86,7 @@ class BuderusDHWActiveSensor(BuderusEntity, BinarySensorEntity):
     """Binary sensor for DHW generation status (Pump DHW)."""
 
     _attr_device_class = BinarySensorDeviceClass.RUNNING
-    _attr_name = "Boilerlaadpomp"
+    _attr_name = "Hot water charging pump"
     _attr_icon = "mdi:water-boiler"
 
     def __init__(
@@ -110,7 +110,7 @@ class BuderusDHWActiveSensor(BuderusEntity, BinarySensorEntity):
     def extra_state_attributes(self) -> dict[str, Any]:
         """Return extra attributes."""
         return {
-            "description": "Geeft aan of de laadpomp voor warm tapwater draait."
+            "description": "Indicates whether the domestic hot water charging pump is running."
         }
 
 
@@ -118,7 +118,7 @@ class BuderusHeatingActiveSensor(BuderusEntity, BinarySensorEntity):
     """Binary sensor for Heating Circuit 1 status (Pump G1)."""
 
     _attr_device_class = BinarySensorDeviceClass.RUNNING
-    _attr_name = "Verwarmingspomp G1"
+    _attr_name = "Heating pump G1"
     _attr_icon = "mdi:radiator"
 
     def __init__(
@@ -141,4 +141,4 @@ class BuderusHeatingActiveSensor(BuderusEntity, BinarySensorEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         """Return extra attributes."""
-        return {"description": "Geeft aan of de verwarmingspomp G1 draait."}
+        return {"description": "Indicates whether heating pump G1 is running."}

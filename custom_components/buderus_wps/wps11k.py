@@ -1,4 +1,4 @@
-"""WPS11K-profiel voor uitlezing. De begrensde bediening staat in regeling.py."""
+"""WPS11K read profile. See control.py for setpoint changes."""
 import hashlib
 import logging
 import time
@@ -23,13 +23,13 @@ TEMPS = {
     "dhw_target": "DHW_CALCULATED_SETPOINT_TEMP",
 }
 LABELS = {
-    "gt1":"GT1 Aanvoer verwarmingscircuit", "gt5":"GT5 Kamertemperatuur",
-    "room_target":"Effectieve doeltemperatuur C1", "room_base":"Basisinstelling kamertemperatuur",
-    "curve":"Stooklijnwaarde", "gt3_start":"Startdrempel warm water (GT3)",
-    "start_comfort":"Start warm water comfort", "start_eco":"Start warm water eco",
-    "stop_comfort":"Stop warm water comfort", "stop_eco":"Stop warm water eco",
-    "dhw_target":"Berekende doeltemperatuur warm water",
-    "hrc2_demand":"HRC2 Signaal C1 (0C048060)", "setpoint_c1":"HRC2 Signaal C1 (0C084060)",
+    "gt1":"GT1 Heating circuit supply temperature", "gt5":"GT5 Room temperature",
+    "room_target":"Effective room setpoint C1", "room_base":"Base room setpoint",
+    "curve":"Heating curve value", "gt3_start":"Hot water start threshold (GT3)",
+    "start_comfort":"Comfort hot water start temperature", "start_eco":"Eco hot water start temperature",
+    "stop_comfort":"Comfort hot water stop temperature", "stop_eco":"Eco hot water stop temperature",
+    "dhw_target":"Calculated hot water setpoint",
+    "hrc2_demand":"HRC2 signal C1 (0C048060)", "setpoint_c1":"HRC2 signal C1 (0C084060)",
 }
 
 def registry():
@@ -106,13 +106,13 @@ class MonitorAdapter(USBtinAdapter):
             frame = self._read_frame(0.25)
             if frame and frame.arbitration_id == 0x09FD7FE0:
                 if frame.data != SIGNATURE:
-                    raise ValueError("Afwijkende parameterlijst. Uitlezen gestopt.")
+                    raise ValueError("Parameter table mismatch. Polling stopped.")
                 return
-        raise TimeoutError("Geen bevestiging van de WPS11K-parameterlijst")
+        raise TimeoutError("WPS11K table signature not received")
 
 class MonitorClient(HeatPumpClient):
     def write_value(self, *args, **kwargs):
-        raise PermissionError("Algemeen schrijven is geblokkeerd")
+        raise PermissionError("Generic parameter writes are disabled")
 
 def connect(port):
     hp = registry()
@@ -154,7 +154,7 @@ def sample(client,adapter,interval):
         if bounds[0]<=val<=bounds[1]:
             values[key]=val
     if not values:
-        raise ConnectionError("Geen geldig temperatuurantwoord van de WPS11K")
+        raise ConnectionError("No valid temperature readings from WPS11K")
     for key,(when,value) in adapter.room.copy().items():
         if time.monotonic()-when <= max(90,interval*3):
             values[key]=value

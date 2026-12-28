@@ -1,6 +1,6 @@
 {
   "domain": "buderus_wps",
-  "name": "Buderus WPS11K-warmtepomp",
+  "name": "Buderus WPS11K Heat Pump",
   "codeowners": [
     "@GreyTemmie"
   ],
@@ -10,7 +10,7 @@
   "requirements": [
     "pyserial>=3.5"
   ],
-  "version": "1.2.0",
+  "version": "1.2.1",
   "iot_class": "local_polling",
   "integration_type": "device"
 }

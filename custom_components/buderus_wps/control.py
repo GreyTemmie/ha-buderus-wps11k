@@ -1,4 +1,4 @@
-"""Eén afgebakende opdracht voor de basisinstelling van kring 1."""
+"""Bounded base setpoint control for heating circuit 1."""
 import math
 import time
 from pathlib import Path
@@ -11,26 +11,26 @@ SIZE = 64
 MIN, MAX = 160, 240
 
 
-class Instelfout(Exception):
+class SetpointError(Exception):
     pass
 
 
-def tienden(value):
+def to_tenths(value):
     if (isinstance(value, bool) or not isinstance(value, (int, float))
             or not math.isfinite(value) or not MIN <= value * 10 <= MAX
             or abs(value * 10 - round(value * 10)) > 1e-6):
-        raise Instelfout("Kies 16,0 tot en met 24,0 °C met één decimaal.")
+        raise SetpointError("Choose a temperature from 16.0 to 24.0 °C with one decimal place.")
     return round(value * 10)
 
 
-def controleer_profiel(client, adapter):
+def verify_profile(client, adapter):
     p = client.get(BASE)
     q = client.get(TARGET)
     if ((p.idx, p.extid, p.min, p.max, p.format) != (286, "EE6446CFDB00E8", 100, 350, "tem")
             or (q.idx, q.extid) != (382, "0EF53B34510189")):
-        raise Instelfout("Het pompmodel of de parameterlijst komt niet overeen.")
+        raise SetpointError("Heat pump model or parameter table mismatch.")
     adapter.verify()
-    # Alleen de vaste tabeluitsnede rond het volledige record van index 286.
+    # Read the fixed table slice containing the complete record for index 286.
     expected = Path(__file__).with_name("wps11k.bin").read_bytes()[OFFSET:OFFSET+SIZE]
     adapter.flush_input_buffer()
     USBtinAdapter._write_command(adapter, b"T01FD3FE080000004000001A70\r")
@@ -45,52 +45,52 @@ def controleer_profiel(client, adapter):
                 break
             block.extend(frame.data)
     if len(block) != SIZE or block != expected:
-        raise Instelfout("De pomp bevestigde het parameterblok voor de kamertemperatuur niet. Er is niets ingesteld.")
+        raise SetpointError("The room temperature parameter block could not be verified. No change was sent.")
 
 
-def lees_paar(client):
-    def lees(key):
+def read_pair(client):
+    def read_value_checked(key):
         raw = client.read_value(key, timeout=.8)
         if len(raw) != 2 or not 100 <= int.from_bytes(raw, "big") <= 350:
-            raise Instelfout("De kamertemperatuurinstelling kon niet betrouwbaar worden gelezen.")
+            raise SetpointError("Could not read the room setpoint reliably.")
         return int.from_bytes(raw, "big")
-    return lees(BASE), lees(TARGET)
+    return read_value_checked(BASE), read_value_checked(TARGET)
 
 
-def instellen(client, adapter, value, previous):
-    wanted, before = tienden(value), tienden(previous)
+def set_room_temperature(client, adapter, value, previous):
+    wanted, before = to_tenths(value), to_tenths(previous)
     if client._adapter is not adapter or not adapter.is_open:
-        raise Instelfout("Controleer de USB-verbinding.")
-    if time.monotonic() < getattr(adapter, "_volgende_wijziging", 0):
-        raise Instelfout("Wacht minstens 30 seconden tussen twee wijzigingen.")
+        raise SetpointError("Check the USB connection.")
+    if time.monotonic() < getattr(adapter, "_next_change", 0):
+        raise SetpointError("Wait at least 30 seconds between changes.")
     try:
-        controleer_profiel(client, adapter)
-        base, target = lees_paar(client)
-    except Instelfout:
+        verify_profile(client, adapter)
+        base, target = read_pair(client)
+    except SetpointError:
         raise
     except Exception as exc:
-        raise Instelfout("De controle van de pomp is mislukt. Er is niets ingesteld.") from exc
+        raise SetpointError("Heat pump verification failed. No change was sent.") from exc
     if base != target:
-        raise Instelfout("De regeling corrigeert de basiswaarde. Controleer de HRC2 op stand 0 en het tijdprogramma.")
+        raise SetpointError("A correction is active. Check the schedule and set the HRC2 dial to zero.")
     if base != before:
-        raise Instelfout("De basiswaarde is inmiddels veranderd. Controleer de actuele instelling.")
+        raise SetpointError("The base setpoint has changed. Check its current value.")
     if wanted == base:
         return
     if abs(wanted-base) > 20:
-        raise Instelfout("Wijzig de basiswaarde met maximaal 2,0 °C per keer.")
-    # Vaste aanvraag-ID 0x04003FE0 | (286 << 14), twee bytes in tienden.
-    # Geen vrij instelbaar adres, geen tweede schrijfpoging bij een time-out.
-    adapter._volgende_wijziging = time.monotonic() + 30
+        raise SetpointError("Change the setpoint by a maximum of 2.0 °C at a time.")
+    # Fixed request ID 0x04003FE0 | (286 << 14), two bytes in tenths.
+    # Fixed address. Never repeat a write on timeout.
+    adapter._next_change = time.monotonic() + 30
     try:
         USBtinAdapter._write_command(adapter, f"T0447BFE02{wanted:04X}\r".encode("ascii"))
         for delay in (.5, 1, 2):
             time.sleep(delay)
             try:
-                pair = lees_paar(client)
+                pair = read_pair(client)
             except Exception:
                 continue
             if pair == (wanted, wanted):
                 return
     except Exception as exc:
-        raise Instelfout("Verzending onzeker. Controleer de waarde op de pomp voordat je verdergaat.") from exc
-    raise Instelfout("De pomp heeft de nieuwe basis- en doelwaarde niet beide bevestigd. Controleer de pomp. Er volgt geen tweede schrijfopdracht.")
+        raise SetpointError("Delivery uncertain. Check the heat pump before continuing.") from exc
+    raise SetpointError("The pump did not confirm both setpoints. Check the controller. No write retry will be sent.")

@@ -1,18 +1,50 @@
-# Optionele DSM-taak voor USBtin
+# Buderus WPS11K for Home Assistant
 
-De taak is bedoeld voor één USBtin (04d8:000a, productnaam USBtin) en één Home Assistant-VM. Controleer het script voordat je het als root uitvoert. Het gebruikt de lokale virsh van Synology Virtual Machine Manager. De VM moet automatisch starten en een virtuele USB-controller hebben.
+[![Tests](https://github.com/GreyTemmie/ha-buderus-wps11k/actions/workflows/test.yml/badge.svg)](https://github.com/GreyTemmie/ha-buderus-wps11k/actions/workflows/test.yml)
+[![HACS custom repository](https://img.shields.io/badge/HACS-custom-41BDF5)](https://www.hacs.xyz/docs/faq/custom_repositories/)
+[![License](https://img.shields.io/badge/license-MIT-26765B)](LICENSE)
 
-1. Controleer via SSH op de NAS de VM-naam en de UUID. Vervang HA-VM door de juiste Name.
+Monitor a Buderus Logatherm WPS11K and adjust its room temperature setpoint locally from Home Assistant over CAN.
 
-   ```sh
-   V=/var/packages/Virtualization/target/usr/local/bin/virsh
-   sudo "$V" -c qemu:///system list --all
-   sudo "$V" -c qemu:///system domuuid 'HA-VM'
-   ```
+**Original project:** [Buderus WPS Heat Pump by Rein Lemmens (@reinlemmens) and contributors](https://github.com/reinlemmens/buderus-wps-ha). This independent adaptation adds a fixed WPS11K parameter profile and bounded room setpoint control. See [credits and provenance](NOTICE.md).
 
-2. Kopieer [usbtin-ha-v2.sh](usbtin-ha-v2.sh) naar **DSM → Control Panel → Task Scheduler → Create → Scheduled Task → User-defined script**. Bewerk bij een bestaande taak alleen die taak. Geef uitsluitend in de DSM-kopie de waarde op tussen de aanhalingstekens van `vm=''`. Laat de repositoryversie leeg.
-3. Kies root en dagelijks herhalen, bijvoorbeeld elk uur vanaf 00:00 tot 23:00. De herstelvertraging kan dan een uur zijn. Gebruik een korter interval als dat gewenst is.
-4. Kies Settings → Save output results en selecteer een map. Klik op Run en daarna op Action → View Result. Voer de taak nogmaals uit. De tweede uitvoering hoort de bestaande koppeling te herkennen.
-5. Het script gebruikt live USB-koppeling en kan een verouderd adres vervangen. Het stopt bij meerdere apparaten met hetzelfde product-ID. Bij een late koppeling kan het nodig zijn de Buderus-integratie opnieuw te laden.
+[Installation](docs/installation.md) · [Controls and troubleshooting](docs/operation.md) · [Release notes](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
-De taak uitschakelen stopt toekomstige controles. Een actieve koppeling blijft mogelijk behouden tot de VM stopt. Het script wijzigt geen pompinstellingen.
+## Compatibility
+
+| Component | Expected configuration |
+| --- | --- |
+| Heat pump | Buderus Logatherm WPS11K, program 1.10.0, single heating circuit |
+| Room sensor | HRC2 connected, dial at zero for setpoint changes |
+| Interface | USBtin serial CAN adapter, 125 kbit/s, accessible to Home Assistant |
+| Controller table | 1,341 parameters, signature `0000D548053D01` |
+| Integration domain | `buderus_wps` |
+
+> [!IMPORTANT]
+> The profile comes from one installation. A matching model name or table signature alone cannot establish compatibility. Verify readings against your controller before changing a setting. Do not run this edition and the original integration together. They share the same Home Assistant domain.
+
+## Features
+
+The default configuration creates 28 entities.
+
+| Entities | What they provide |
+| --- | --- |
+| 24 sensors | Temperatures, heating curve, hot water thresholds, C1 correction, two HRC2 diagnostic signals and temperature differences |
+| 2 binary sensors | Compressor and hot water charging pump state |
+| 1 number | Room temperature setpoint C1 |
+| 1 switch | Local USB connection |
+
+You can also monitor individual parameters and use the read-only actions `buderus_wps.list_parameters` and `buderus_wps.read_parameter`. The only exposed heat pump write is the base room setpoint. Hot water boost, compressor control and room sensor emulation are outside this release.
+
+## Quick start
+
+1. Back up Home Assistant and check the [installation requirements](docs/installation.md).
+2. In HACS, add `https://github.com/GreyTemmie/ha-buderus-wps11k` as a custom **Integration** repository. Download it and restart Home Assistant Core.
+3. For a first installation, go to **Settings → Devices & services → Add integration** and search for **Buderus WPS11K Heat Pump**. Enter the actual serial path, for example `/dev/ttyACM0`.
+4. Verify GT2, GT3 and GT5 against the controller. Read the [setpoint checks](docs/operation.md) before testing a change.
+
+Already running the WPS11K adaptation? Keep your existing configuration entry. See [upgrading and rollback](docs/installation.md#upgrading-and-rollback).
+
+## Support
+
+Use [this repository's issue tracker](https://github.com/GreyTemmie/ha-buderus-wps11k/issues) for this edition. Include your program version, the integration version, expected behavior and redacted logs. Please direct issues specific to this fork here so the original project can focus on its own supported configurations.

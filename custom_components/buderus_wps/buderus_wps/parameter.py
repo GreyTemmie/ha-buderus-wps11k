@@ -229,7 +229,7 @@ class HeatPump:
         # Load static fallback data
         self._load_fallback()
         logger.warning(
-            "Lokale referentielijst geladen (%d parameters)", len(self._params_by_idx)
+            "Local reference table loaded (%d parameters)", len(self._params_by_idx)
         )
 
     def _run_discovery(self) -> None:

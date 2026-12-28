@@ -1,0 +1,75 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Buderus WPS11K Heat Pump",
+        "description": "Enter the serial device path for your USBtin adapter.",
+        "data": {
+          "serial_device": "USB Serial Device"
+        }
+      }
+    },
+    "error": {
+      "device_not_found": "USB device not found. Please check the device path.",
+      "device_permission": "Permission denied accessing USB device. Check permissions.",
+      "cannot_connect": "Failed to connect to heat pump. Check device and try again."
+    },
+    "abort": {
+      "already_configured": "This device is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Buderus WPS Options",
+        "description": "Choose how often to read the heat pump and which extra parameters to monitor.",
+        "data": {
+          "scan_interval": "Scan Interval (seconds)",
+          "parameter_allowlist": "Parameter Allowlist (comma-separated names or indices)"
+        }
+      }
+    }
+  },
+  "services": {
+    "read_parameter": {
+      "name": "Read Parameter",
+      "description": "Read any parameter by name or index via RTR.",
+      "fields": {
+        "name_or_idx": {
+          "name": "Parameter name or index",
+          "description": "Enter a parameter name such as GT3_TEMP or its numeric index."
+        },
+        "entry_id": {
+          "name": "Config entry ID",
+          "description": "Target config entry id when multiple devices are configured."
+        },
+        "expected_dlc": {
+          "name": "Expected DLC",
+          "description": "Minimum expected data length in bytes for validation."
+        },
+        "timeout": {
+          "name": "Timeout",
+          "description": "Per-request timeout in seconds."
+        }
+      }
+    },
+    "list_parameters": {
+      "name": "List Parameters",
+      "description": "List the available parameters and their indices.",
+      "fields": {
+        "entry_id": {
+          "name": "Config entry ID",
+          "description": "Target config entry id when multiple devices are configured."
+        },
+        "name_contains": {
+          "name": "Name Contains",
+          "description": "Filter results to parameter names containing this text."
+        },
+        "limit": {
+          "name": "Limit",
+          "description": "Maximum number of parameters to return."
+        }
+      }
+    }
+  }
+}
