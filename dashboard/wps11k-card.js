@@ -64,7 +64,11 @@ class Wps11kCard extends HTMLElement {
         <footer><span id="outside"></span><span id="supply"></span></footer>
         <div role="alert" id="error" hidden></div>
       </ha-card>`;
-    this.shadowRoot.onclick = event => this.handle(event.target.closest("button")?.id);
+    // Bind once to each newly rendered button, including clicks on nested icons.
+    for (const button of this.shadowRoot.querySelectorAll("button")) {
+      button.type = "button";
+      button.addEventListener("click", () => this.handle(button.id));
+    }
     this.render();
   }
 
