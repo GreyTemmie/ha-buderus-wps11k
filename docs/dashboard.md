@@ -1,12 +1,20 @@
-# Compact controls for WPS11K
+# Buderus Heatpump dashboard
 
 [Installation](installation.md) · [Operation](operation.md)
 
+The heading reads **Buderus Heatpump**. The card inherits Home Assistant theme colors and uses the two number entities already provided by this integration.
+
+## Update an existing card
+
+Replace `/config/www/wps11k-card.js` with the [current file](../dashboard/wps11k-card.js). In **Settings → Dashboards → ⋮ → Resources**, edit the existing module URL to `/local/wps11k-card.js?v=1.3.1`. Reload the browser with Ctrl+F5 or reopen the mobile app. Keep your existing card YAML and entity IDs.
+
+If you installed the themed card with the **Buderus Heatpump** heading and resource suffix `1.3.0-3`, you already have this JavaScript file.
+
 ## Add the card
 
-1. Install the matching integration from this branch and restart Home Assistant. Keep the existing configuration entry.
+1. Install the matching integration from this repository and restart Home Assistant. Keep the existing configuration entry.
 2. Copy [wps11k-card.js](../dashboard/wps11k-card.js) into `/config/www/wps11k-card.js`. Create the folder if needed and restart Home Assistant if this is your first local resource. Update this file separately when updating the integration.
-3. In advanced mode, open **Settings → Dashboards → ⋮ → Resources**. Add `/local/wps11k-card.js?v=1.3.0-1` as a JavaScript module and reload the browser.
+3. In advanced mode, open **Settings → Dashboards → ⋮ → Resources**. Add `/local/wps11k-card.js?v=1.3.1` as a JavaScript module and reload the browser.
 4. Find **Room temperature setpoint C1** and **Hot water boost duration** under the same Heat Pump device. Check their entity IDs, particularly after migrating an existing installation. Use Celsius for the room entity.
 5. Edit a dashboard, add a **Manual** card and replace the example IDs with your own.
 
@@ -15,6 +23,28 @@ type: custom:wps11k-card
 room: number.heat_pump_room_temperature_setpoint_c1
 boost: number.heat_pump_hot_water_boost_duration
 ```
+
+In the full dashboard editor, put the card inside the desired view. For example, this is a complete **new** dashboard. To keep an existing dashboard, insert only the list item starting with `- type: custom:wps11k-card` under its `cards:` key.
+
+```yaml
+title: Heating
+views:
+  - title: Home
+    path: home
+    cards:
+      - type: custom:wps11k-card
+        room: number.heat_pump_room_temperature_setpoint_c1
+        boost: number.heat_pump_hot_water_boost_duration
+```
+
+## Troubleshooting
+
+| Symptom | Check |
+| --- | --- |
+| Card missing | Check the YAML indentation and verify that the module URL opens the JavaScript file. |
+| Buttons unresponsive or old colors | Remove duplicate resource registrations, check the URL version and reload. Press **+** and then **Discard** to test without sending a command. |
+| Room unavailable | Confirm that the room entity uses °C and provides `confirmed_celsius`. |
+| Boost unavailable | Check that the duration entity provides `boost_target_celsius` and `boost_request`. Check the pump settings below. |
 
 ## Room temperature
 

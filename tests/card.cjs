@@ -5,6 +5,7 @@ global.HTMLElement = class {
   attachShadow() {
     this.shadowRoot = {
       set innerHTML(html) {
+        this.markup = html;
         this.buttons = Array.from(html.matchAll(/<button[^>]* id="(\w+)"/g), m => m[1]);
         for (const [,id] of html.matchAll(/id="(\w+)"/g)) {
           elements.set(id, Object.assign(new EventTarget(), {id, style:{}, classList:{toggle(){}}, setAttribute(){}}));
@@ -29,6 +30,10 @@ async function test() {
   const room = {state:"20", attributes:{unit_of_measurement:"°C", confirmed_celsius:20}};
   const boost = {state:"0", attributes:{boost_target_celsius:60, boost_request:0}};
   card.setConfig({room:"number.room", boost:"number.boost"});
+  assert.match(card.shadowRoot.markup, /<header>Buderus Heatpump /);
+  for (const token of ["--card-background-color", "--primary-text-color", "--primary-color"]) {
+    assert.ok(card.shadowRoot.markup.includes(token), token);
+  }
   card.hass = {
     states: {"number.room":room, "number.boost":boost},
     callService: (...args) => calls.push(args)

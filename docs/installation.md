@@ -21,7 +21,7 @@ This project uses a custom repository. It does not require a default HACS listin
 
 ## Manual installation
 
-1. Download the source ZIP for the desired release and extract it on your computer.
+1. Download the [current source ZIP](https://github.com/GreyTemmie/ha-buderus-wps11k/archive/refs/heads/main.zip) and extract it on your computer.
 2. Copy the full `custom_components/buderus_wps` directory into Home Assistant's `/config/custom_components/` directory.
 3. Check that the following paths exist. The second directory named `buderus_wps` contains the bundled protocol library.
 
@@ -40,6 +40,8 @@ Go to **Settings → Devices & services → Add integration** and select **Buder
 The default polling interval is 60 seconds. In the integration options, enter optional parameter names or indices separated by commas. Extra requests increase polling time. Start with the defaults.
 
 ## Upgrading and rollback
+
+The integration and the [optional dashboard card](dashboard.md) have separate installation paths. A HACS integration update does not replace a manually installed card in `www`. If you already run 1.3.0, the changes in 1.3.1 affect the card, documentation and version labels. The controller profile and CAN commands are unchanged.
 
 The local 1.2 package and this edition share the `buderus_wps` domain. Keep your configuration entry and existing entity IDs. Default labels are in English. Custom names and previously saved entity IDs may retain earlier wording. The integration does not delete obsolete entries.
 

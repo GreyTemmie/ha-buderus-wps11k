@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.1
+
+- Use the **Buderus Heatpump** card title and follow Home Assistant light and dark themes.
+- Include the button click fix and test actual button event dispatch in the offline dashboard suite.
+- Add [card upgrade instructions](docs/dashboard.md), a complete dashboard example and troubleshooting tips.
+- Preserve the WPS11K profile, entity IDs, C1 timing and hot water boost controls. The integration and dashboard file are installed separately.
+
 ## 1.3.0
 
 - Add the optional compact dashboard and an extra hot water duration control.
