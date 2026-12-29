@@ -163,4 +163,13 @@ def sample(client,adapter,interval):
         if len(raw)==1 and raw[0] != 255:
             return raw[0]
         return None
+    for key, name, sizes, low, high in (
+        ("boost_hours", "XDHW_TIME", (1, 2), 0, 48),
+        ("boost_request", "XDHW_REQUEST", (1,), 0, 1),
+        ("boost_stop", "XDHW_STOP_TEMP", (2,), 500, 650),
+    ):
+        raw = read(name)
+        value = int.from_bytes(raw, "big")
+        if len(raw) in sizes and low <= value <= high:
+            values[key] = value / 10 if key == "boost_stop" else value
     return values, state("COMPRESSOR_STATE"), state("PUMP_DHW_ACTIVE")

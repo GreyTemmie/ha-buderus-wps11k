@@ -11,20 +11,22 @@ Room setpoint correction C1 is the effective setpoint minus the base setpoint. A
 ## Change the room setpoint
 
 1. Set the HRC2 dial to zero and wait for a fresh poll. Check that the base and effective C1 setpoints agree.
-2. Record the starting value. Under **Controls**, change **Room temperature setpoint C1** by a small amount, for example from 20.0 °C to 20.1 °C.
+2. Record the starting value. Under **Controls**, change **Room temperature setpoint C1** by a small amount, for example from 20.0 °C to 20.3 °C.
 3. Wait a full polling interval. Confirm the new base and effective values and check the physical controller. Restore the starting value if you were only testing.
 
 | Software limit | Value |
 | --- | --- |
 | Allowed range | 16.0–24.0 °C |
-| Resolution | 0.1 °C |
-| Maximum change | 2.0 °C per request |
+| Step | 0.3 °C relative to the confirmed base |
+| Final target | Any reachable value in the range |
 | Minimum interval | 30 seconds per connection |
 
-Before a change, the integration verifies the controller signature, checks a 64-byte slice of the parameter table containing index 286 and reads the current base and effective values. It rejects a stale base value or an active correction. It sends at most one write to `ROOM_SETPOINT_BASE_TEMP` (286) and checks that value and `ROOM_SETPOINT_TEMP` (382) up to three times.
+Before a change, the integration verifies the controller signature, checks a 64-byte slice of the parameter table containing index 286 and reads the current base and effective values. It rejects a stale base value or an active correction. It sends at most one write per step to `ROOM_SETPOINT_BASE_TEMP` (286) and checks that value and `ROOM_SETPOINT_TEMP` (382) up to three times.
 
 > [!WARNING]
 > An unconfirmed write may have reached the pump. Check the physical controller and fresh readings before issuing another command. The integration does not repeat the write automatically.
+
+See the [compact controls](dashboard.md) for queued changes, cancellation, boost operation and commissioning checks.
 
 ## Troubleshooting
 
