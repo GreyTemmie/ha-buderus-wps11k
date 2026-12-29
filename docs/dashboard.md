@@ -6,7 +6,7 @@
 
 1. Install the matching integration from this branch and restart Home Assistant. Keep the existing configuration entry.
 2. Copy [wps11k-card.js](../dashboard/wps11k-card.js) into `/config/www/wps11k-card.js`. Create the folder if needed and restart Home Assistant if this is your first local resource. Update this file separately when updating the integration.
-3. In advanced mode, open **Settings → Dashboards → ⋮ → Resources**. Add `/local/wps11k-card.js?v=1.3.0` as a JavaScript module and reload the browser.
+3. In advanced mode, open **Settings → Dashboards → ⋮ → Resources**. Add `/local/wps11k-card.js?v=1.3.0-1` as a JavaScript module and reload the browser.
 4. Find **Room temperature setpoint C1** and **Hot water boost duration** under the same Heat Pump device. Check their entity IDs, particularly after migrating an existing installation. Use Celsius for the room entity.
 5. Edit a dashboard, add a **Manual** card and replace the example IDs with your own.
 
