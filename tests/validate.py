@@ -32,4 +32,14 @@ for doc in root.rglob("*.md"):
     for url in re.findall(r"\]\(([^)]+)\)", doc.read_text(encoding="utf-8")):
         if not url.startswith(("https://", "#")):
             assert (doc.parent / url.partition("#")[0]).exists(), (doc, url)
+# Keep the two installation examples and the displayed integration version aligned.
+version = manifest["version"]
+assert f"WPS11K Control {version}" in (component / "entity.py").read_text(encoding="utf-8")
+guide = (root / "docs/dashboard.md").read_text(encoding="utf-8")
+assert f"/local/wps11k-card.js?v={version}" in guide
+card, dashboard = [yaml.safe_load(block) for block in re.findall(r"```yaml\n(.*?)```", guide, re.S)]
+assert dashboard["views"][0]["cards"] == [card]
+assert card["type"] == "custom:wps11k-card"
+assert card["room"] != card["boost"]
+assert all(card[key].startswith("number.") for key in ("room", "boost"))
 print("Repository validation passed")

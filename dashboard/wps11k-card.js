@@ -1,31 +1,42 @@
 // WPS11K compact controls. Only the two configured HA number entities can be written.
 const styles = `
-  ha-card { background:#121a25; color:#f5f8ff; font:15px var(--primary-font-family, sans-serif);
-    border:1px solid #293341; border-radius:26px; padding:16px; display:grid; gap:12px }
-  section { border:1px solid #324051; background:#1d2735; padding:15px; border-radius:18px }
+  ha-card {
+    --wps-surface:var(--ha-card-background,var(--card-background-color,#fff));
+    --wps-ink:var(--primary-text-color,#202124);
+    --wps-muted:var(--secondary-text-color,#536171);
+    --wps-edge:var(--ha-card-border-color,var(--divider-color,#d7dce2));
+    --wps-panel:color-mix(in srgb,var(--wps-ink) 4%,var(--wps-surface));
+    --wps-key:color-mix(in srgb,var(--wps-ink) 10%,var(--wps-surface));
+    --wps-accent:color-mix(in srgb,var(--primary-color,#0284c7) 44%,var(--wps-ink));
+    --wps-wash:color-mix(in srgb,var(--primary-color,#0284c7) 13%,var(--wps-surface));
+    --wps-connected:color-mix(in srgb,#009871 58%,var(--wps-ink));
+    --wps-warning:color-mix(in srgb,#e67b16 48%,var(--wps-ink));
+    background:var(--wps-surface); color:var(--wps-ink); font:15px var(--primary-font-family, sans-serif);
+    border:1px solid var(--wps-edge); border-radius:var(--ha-card-border-radius,16px); padding:16px; display:grid; gap:12px }
+  section { border:1px solid var(--wps-edge); background:var(--wps-panel); padding:15px; border-radius:18px }
   header, footer, .row, .step, .buttons, button { display:flex; align-items:center; gap:8px }
   header, footer, .row, .step { justify-content:space-between; flex-wrap:wrap }
   header { font-size:17px; font-weight:600; padding:4px }
-  small, footer { font-size:13px; font-weight:400; color:#b3c2d5 }
+  small, footer { font-size:13px; font-weight:400; color:var(--wps-muted) }
   footer { padding:5px 3px }
   strong { font-size:16px; display:flex; align-items:center; gap:8px }
-  strong ha-icon { background:#293f56; color:#8dcaff; padding:8px; border-radius:50%; --mdc-icon-size:20px }
+  strong ha-icon { background:var(--wps-wash); color:var(--wps-accent); padding:8px; border-radius:50%; --mdc-icon-size:20px }
   button { flex:1; min-height:44px; border:0; border-radius:14px; cursor:pointer;
-    background:#2b384a; color:inherit; justify-content:center; font-family:inherit; font-weight:600; font-size:15px }
+    background:var(--wps-key); color:inherit; justify-content:center; font-family:inherit; font-weight:600; font-size:15px }
   button:hover { filter:brightness(1.13) }
   button:disabled { opacity:.45; cursor:default }
-  button[aria-pressed=true] { background:#314f6c; color:#b9dfff; box-shadow:inset 0 0 0 1px #8dcaff }
-  .step { background:#111b28; border-radius:16px; padding:4px; margin:14px 0 8px }
-  .step button { flex:0 0 46px; color:#8dcaff; font-size:24px }
+  button[aria-pressed=true] { background:var(--wps-wash); color:var(--wps-accent); box-shadow:inset 0 0 0 1px var(--wps-accent) }
+  .step { background:var(--wps-surface); border-radius:16px; padding:4px; margin:14px 0 8px }
+  .step button { flex:0 0 46px; color:var(--wps-accent); font-size:24px }
   .buttons { margin-top:10px }
-  .go { background:#8dcaff; color:#08213a; width:100%; min-height:46px; font-weight:600 }
-  .stop { background:#ffbb85; color:#321b0d }
-  .pill { font-size:12px; color:#a3d6ff; background:#293f56; border-radius:20px; padding:7px 10px }
+  .go { background:var(--wps-accent); color:var(--wps-surface); width:100%; min-height:46px; font-weight:600 }
+  .stop { background:var(--wps-warning); color:var(--wps-surface) }
+  .pill { font-size:12px; color:var(--wps-accent); background:var(--wps-wash); border-radius:20px; padding:7px 10px }
   .value { font-size:24px; font-weight:550; letter-spacing:-.7px }
   .tank { font-size:33px }
   .temps { margin:20px 0; align-items:baseline }
   .temps div:last-child { text-align:right }
-  [role=alert] { color:#ffbb85; line-height:1.5 }
+  [role=alert] { color:var(--wps-warning); line-height:1.5 }
   [hidden] { display:none }
 `;
 
@@ -43,7 +54,7 @@ class Wps11kCard extends HTMLElement {
     this.shadowRoot.innerHTML = `
       <style>${styles}</style>
       <ha-card>
-        <header>Buderus WPS11K <small id="status"></small></header>
+        <header>Buderus Heatpump <small id="status"></small></header>
         <section>
           <div class="row"><strong><ha-icon icon="mdi:home-outline"></ha-icon>Room target</strong><small id="now"></small></div>
           <div class="step"><button id="minus" aria-label="Lower by 0.3 degrees">−</button>
@@ -100,7 +111,7 @@ class Wps11kCard extends HTMLElement {
     const active = hours > 0;
     const stop = b.boost_target_celsius;
     text("status", ready ? "●  Connected" : "Room unavailable");
-    el("status").style.color = ready ? "#74dfc4" : "#ffbb85";
+    el("status").style.color = ready ? "var(--wps-connected)" : "var(--wps-warning)";
     text("now", "Now " + temperature(ready ? a.gt5 : null));
     text("target", temperature(ready ? target : null));
     text("confirmed", "Confirmed " + temperature(base));

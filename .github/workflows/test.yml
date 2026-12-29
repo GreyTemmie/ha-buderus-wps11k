@@ -18,3 +18,13 @@ jobs:
       - run: python -m compileall -q custom_components
       - run: python tests/validate.py
       - run: python tests/smoke.py
+  dashboard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --check dashboard/wps11k-card.js
+      - run: node tests/card.cjs
