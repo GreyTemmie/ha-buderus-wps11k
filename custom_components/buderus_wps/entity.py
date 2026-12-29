@@ -43,7 +43,7 @@ class BuderusEntity(CoordinatorEntity[BuderusCoordinator]):
             name="Heat Pump",
             manufacturer=MANUFACTURER,
             model=MODEL,
-            sw_version="WPS11K Control 1.2.1",
+            sw_version="WPS11K Control 1.3.0",
         )
 
     @property

@@ -27,16 +27,16 @@ Monitor a Buderus Logatherm WPS11K and adjust its room temperature setpoint loca
 
 ## Features
 
-The default configuration creates 28 entities.
+The default configuration creates 29 entities.
 
 | Entities | What they provide |
 | --- | --- |
 | 24 sensors | Temperatures, heating curve, hot water thresholds, C1 correction, two HRC2 diagnostic signals and temperature differences |
 | 2 binary sensors | Compressor and hot water charging pump state |
-| 1 number | Room temperature setpoint C1 |
+| 2 numbers | Room temperature setpoint C1 and hot water boost duration |
 | 1 switch | Local USB connection |
 
-You can also monitor individual parameters and use the read-only actions `buderus_wps.list_parameters` and `buderus_wps.read_parameter`. The only exposed heat pump write is the base room setpoint. Hot water boost, compressor control and room sensor emulation are outside this release.
+You can also monitor individual parameters and use the read-only actions `buderus_wps.list_parameters` and `buderus_wps.read_parameter`. The compact [dashboard card](docs/dashboard.md) lets you queue 0.3 °C room changes and request a timed hot water boost. Only the C1 base setpoint and extra hot water duration can be written.
 
 ## Quick start
 

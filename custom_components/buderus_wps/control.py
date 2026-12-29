@@ -1,4 +1,4 @@
-"""Bounded base setpoint control for heating circuit 1."""
+"""Bounded room and extra hot water controls for WPS11K."""
 import math
 import time
 from pathlib import Path
@@ -29,11 +29,15 @@ def verify_profile(client, adapter):
     if ((p.idx, p.extid, p.min, p.max, p.format) != (286, "EE6446CFDB00E8", 100, 350, "tem")
             or (q.idx, q.extid) != (382, "0EF53B34510189")):
         raise SetpointError("Heat pump model or parameter table mismatch.")
+    verify_block(adapter, OFFSET)
+
+
+def verify_block(adapter, offset):
     adapter.verify()
-    # Read the fixed table slice containing the complete record for index 286.
-    expected = Path(__file__).with_name("wps11k.bin").read_bytes()[OFFSET:OFFSET+SIZE]
+
+    expected = Path(__file__).with_name("wps11k.bin").read_bytes()[offset:offset+SIZE]
     adapter.flush_input_buffer()
-    USBtinAdapter._write_command(adapter, b"T01FD3FE080000004000001A70\r")
+    USBtinAdapter._write_command(adapter, f"T01FD3FE0800000040{offset:08X}\r".encode())
     time.sleep(.15)
     USBtinAdapter._write_command(adapter, b"R01FDBFE00\r")
     end = time.monotonic() + 2.5
@@ -45,7 +49,7 @@ def verify_profile(client, adapter):
                 break
             block.extend(frame.data)
     if len(block) != SIZE or block != expected:
-        raise SetpointError("The room temperature parameter block could not be verified. No change was sent.")
+        raise SetpointError("The parameter block could not be verified. No change was sent.")
 
 
 def read_pair(client):
@@ -76,8 +80,8 @@ def set_room_temperature(client, adapter, value, previous):
         raise SetpointError("The base setpoint has changed. Check its current value.")
     if wanted == base:
         return
-    if abs(wanted-base) > 20:
-        raise SetpointError("Change the setpoint by a maximum of 2.0 °C at a time.")
+    if abs(wanted-base) != 3:
+        raise SetpointError("Each room change must be exactly 0.3 °C.")
     # Fixed request ID 0x04003FE0 | (286 << 14), two bytes in tenths.
     # Fixed address. Never repeat a write on timeout.
     adapter._next_change = time.monotonic() + 30
@@ -94,3 +98,37 @@ def set_room_temperature(client, adapter, value, previous):
     except Exception as exc:
         raise SetpointError("Delivery uncertain. Check the heat pump before continuing.") from exc
     raise SetpointError("The pump did not confirm both setpoints. Check the controller. No write retry will be sent.")
+
+
+def set_boost(client, adapter, hours, previous, stop):
+    """Use only the controller's extra water duration. Never adjust thresholds."""
+    if type(hours) is not int or hours not in range(4):
+        raise SetpointError("Choose 0, 1, 2 or 3 hours.")
+    p = client.get("XDHW_TIME")
+    if (client._adapter is not adapter or not adapter.is_open or
+            (p.idx, p.extid, p.min, p.max) != (339, "E1263DCA71010F", 0, 48)):
+        raise SetpointError("Check the USB connection and WPS11K profile.")
+    verify_block(adapter, 8360)
+    raw = client.read_value("XDHW_TIME", timeout=.8)
+    if len(raw) not in (1, 2) or int.from_bytes(raw, "big") != previous:
+        raise SetpointError("Boost duration changed or unavailable. Refresh first.")
+    if hours == previous:
+        return
+    if hours:
+        target = client.read_value("XDHW_STOP_TEMP", timeout=.8)
+        request = client.read_value("XDHW_REQUEST", timeout=.8)
+        if previous or request != b"\x00":
+            raise SetpointError("Check the existing boost on the controller.")
+        if len(target) != 2 or int.from_bytes(target, "big") / 10 != stop or not 50 <= stop <= 60:
+            raise SetpointError("Check the boost stop temperature. Starts require 50–60 °C.")
+    # Mirror the verified duration field width. No generic write path.
+    payload = hours.to_bytes(len(raw), "big").hex().upper()
+    try:
+        USBtinAdapter._write_command(adapter, f"T0454FFE0{len(raw)}{payload}\r".encode())
+        for delay in (.5, 1, 2):
+            time.sleep(delay)
+            if client.read_value("XDHW_TIME", timeout=.8) == hours.to_bytes(len(raw), "big"):
+                return
+    except Exception as exc:
+        raise SetpointError("Boost delivery uncertain. Check the controller.") from exc
+    raise SetpointError("Boost duration unconfirmed. Check the controller. No retry sent.")

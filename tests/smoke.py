@@ -123,9 +123,10 @@ async def refresh():
     pass
 c.async_request_refresh = refresh
 asyncio.run(number.async_setup_entry(Base(data={'buderus_wps': {'abc': {'coordinator': c}}}), Base(entry_id='abc'), entities.extend))
-assert len(entities) == 28 and len(set((e._attr_unique_id for e in entities))) == 28
-print('Verified all 28 default entity identifiers')
-temp = entities[-1]
+assert len(entities) == 29 and len(set((e._attr_unique_id for e in entities))) == 29
+print('Verified all 29 default entity identifiers')
+temp, boost = entities[-2:]
+c.async_update_listeners = lambda: None
 assert temp._attr_name == 'Room temperature setpoint C1'
 
 class Pump(Port):
@@ -133,22 +134,37 @@ class Pump(Port):
     offset = 0
     bad = False
     ignore = False
+    hours = 0
+    stop = 600
 
     def write(self, cmd):
-        if cmd == b'T01FD3FE080000004000001A70\r':
+        if cmd.startswith(b'T01FD3FE0800000040'):
+            self.address = int(cmd[-9:-1], 16)
+            assert self.address in (6768, 8360)
             self.sent.append(cmd)
             self.buf = b'Z\r'
         elif cmd == b'R01FDBFE00\r':
             self.sent.append(cmd)
-            block = pathlib.Path('custom_components/buderus_wps/wps11k.bin').read_bytes()[6768:6832]
+            block = pathlib.Path('custom_components/buderus_wps/wps11k.bin').read_bytes()[self.address:self.address+64]
             if self.bad:
                 block = bytes(64)
             self.buf = b''.join((b'T09FDBFE08' + block[i:i + 8].hex().upper().encode() + b'\r' for i in range(0, 64, 8)))
+        elif cmd in (b'R0454FFE00\r', b'R04547FE00\r', b'R046C7FE00\r'):
+            self.sent.append(cmd)
+            idx = (int(cmd[1:9], 16) & 0x03ffffff) >> 14
+            data = {339: f'1{self.hours:02X}', 337: f'2{self.stop:04X}', 433: '100'}[idx]
+            self.buf = f'T{int(cmd[1:9],16)|0x08000000:08X}{data}\r'.encode()
+        elif cmd.startswith(b'T0454FFE0'):
+            self.sent.append(cmd)
+            assert cmd in (b'T0454FFE0102\r', b'T0454FFE0100\r')
+            self.hours = int(cmd[10:12], 16)
         elif cmd.startswith(b'T'):
             self.sent.append(cmd)
-            assert cmd == b'T0447BFE0200C9\r', cmd
+            assert cmd.startswith(b'T0447BFE02'), cmd
+            wanted = int(cmd[10:14], 16)
+            assert abs(self.base - wanted) == 3
             if not self.ignore:
-                self.base = 201
+                self.base = wanted
         elif cmd in (b'R0447BFE00\r', b'R045FBFE00\r'):
             self.sent.append(cmd)
             val = self.base + (self.offset if cmd == b'R045FBFE00\r' else 0)
@@ -181,16 +197,71 @@ with patch('time.sleep', lambda s: None):
     p.offset = 15
     setting(20.1, 'correction is active')
     p.offset = 0
-    setting(22, 'maximum')
+    setting(20.0, 'increments')
     setting(19.8)
     assert not writes()
     setting(20.1)
     assert p.base == 201 and len(writes()) == 1
-    setting(20.1, '30 seconds')
     adapter._next_change = 0
-    setting(20.1, 'has changed')
     p.base = 198
+    setting(20.4, 'has changed')
+    p.base = 201
     p.ignore = True
-    setting(20.1, 'did not confirm')
-    assert len(writes()) == 2
+    setting(20.7, 'did not confirm')
+    assert len(writes()) == 2 and temp.goal is None
+    p.ignore = False
+
+
+async def scenarios():
+    adapter._next_change = 0
+    c.data.temperatures.update(room_base=20.0, room_target=20.0)
+    p.base = 200
+    await temp.async_set_native_value(21.2)
+    assert p.base == 203 and temp.goal == 212
+    assert 29 < temp.timer.when() - asyncio.get_running_loop().time() <= 30.1
+    assert not c._lock.locked()
+    await temp.async_set_native_value(21.5)
+    assert p.base == 203 and temp.goal == 215
+    async def tick():
+        temp.timer.cancel()
+        temp.timer = None
+        adapter._next_change = 0
+        await temp.resume()
+    for value in (206, 209, 212, 215):
+        await tick()
+        assert p.base == value
+    assert temp.goal is None and temp.timer is None
+    await temp.async_set_native_value(20.0)
+    await tick()
+    assert p.base == 212
+    await temp.async_set_native_value(21.2)
+    assert temp.goal is None and temp.timer is None
+    await temp.async_set_native_value(20.0)
+    p.offset = 3
+    await tick()
+    assert p.base == 212 and temp.goal is None and 'correction' in temp.error
+    p.offset = 0
+    await temp.async_set_native_value(20.0)
+    c._connected = False
+    await tick()
+    assert p.base == 209 and temp.goal is None
+    c._connected = True
+    c.data.temperatures.update(boost_hours=0, boost_stop=60)
+    p.stop = 650
+    try:
+        await boost.async_set_native_value(2)
+    except Exception as exc:
+        assert 'stop temperature' in str(exc)
+    else:
+        raise AssertionError
+    assert p.hours == 0
+    p.stop = 600
+    await boost.async_set_native_value(2)
+    assert p.hours == 2
+    await boost.async_set_native_value(0)
+    assert p.hours == 0
+
+
+with patch('time.sleep', lambda s: None):
+    asyncio.run(scenarios())
 print('Control tests passed')

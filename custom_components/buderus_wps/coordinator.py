@@ -163,6 +163,7 @@ class BuderusCoordinator(DataUpdateCoordinator[BuderusData]):
 
     async def async_shutdown(self) -> None:
         """Shut down the connection."""
+        self._manually_disconnected = True
         # Cancel any pending reconnection
         if self._reconnect_task is not None:
             self._reconnect_task.cancel()
@@ -173,9 +174,10 @@ class BuderusCoordinator(DataUpdateCoordinator[BuderusData]):
         if self._dhw_boost_task is not None:
             self._dhw_boost_task.cancel()
             self._dhw_boost_task = None
-        if self._adapter is not None:
-            await self.hass.async_add_executor_job(self._sync_disconnect)
-            self._connected = False
+        async with self._lock:
+            if self._adapter is not None:
+                await self.hass.async_add_executor_job(self._sync_disconnect)
+                self._connected = False
 
     async def async_manual_disconnect(self) -> None:
         """Manually disconnect USB for CLI tool usage.
@@ -191,9 +193,10 @@ class BuderusCoordinator(DataUpdateCoordinator[BuderusData]):
             self._reconnect_task = None
 
         # Disconnect if currently connected
-        if self._adapter is not None:
-            await self.hass.async_add_executor_job(self._sync_disconnect)
-            self._connected = False
+        async with self._lock:
+            if self._adapter is not None:
+                await self.hass.async_add_executor_job(self._sync_disconnect)
+                self._connected = False
 
         _LOGGER.info("USB port released manually")
 

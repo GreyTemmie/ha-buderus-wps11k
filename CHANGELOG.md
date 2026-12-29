@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0
+
+- Add the optional compact dashboard and an extra hot water duration control.
+- Accept reachable C1 targets and send verified 0.3 °C steps at least 30 seconds apart.
+- Keep the existing room number ID and report the confirmed value separately from the requested target.
+
 ## 1.2.1
 
 - Provide English setup, options, controls, sensor labels, actions, logs and errors.
